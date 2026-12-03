@@ -1,0 +1,126 @@
+<UserControl x:Class="Meerkat.Plugins.Rollout.Views.RolloutSettingsView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:settings="using:Meerkat.Plugins.Rollout.Settings"
+             x:Name="Root">
+    <UserControl.Styles>
+        <Style Selector="TextBox.arguments">
+            <Setter Property="AcceptsReturn" Value="True" />
+            <Setter Property="MinHeight" Value="48" />
+            <Setter Property="FontFamily" Value="{DynamicResource Overlay.MonoFont}" />
+        </Style>
+        <Style Selector="Grid > TextBlock.label">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel>
+        <TextBlock Theme="{DynamicResource Overlay.ColumnHeader}" FontSize="10.5" Text="TARGETS" Margin="0,0,0,6" />
+        <ItemsControl ItemsSource="{Binding Targets}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="settings:TargetRow">
+                    <Border Classes="row" BorderBrush="{DynamicResource Overlay.Border}" BorderThickness="0,0,0,1" Padding="0,6">
+                        <DockPanel>
+                            <Button Classes="remove"
+                                    DockPanel.Dock="Right"
+                                    Content="Remove"
+                                    Margin="8,0,0,0"
+                                    Command="{Binding #Root.DataContext.RemoveCommand}"
+                                    CommandParameter="{Binding}" />
+                            <Button Classes="edit"
+                                    DockPanel.Dock="Right"
+                                    Content="Change"
+                                    Margin="10,0,0,0"
+                                    Command="{Binding #Root.DataContext.EditCommand}"
+                                    CommandParameter="{Binding}" />
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Overlay.Text}" />
+                                <TextBlock Text="{Binding Details}" FontSize="10.5" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Overlay.TextMuted}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Theme="{DynamicResource Overlay.Hint}" Text="No target is entered yet." IsVisible="{Binding !HasTargets}" />
+        <Button Classes="add" Content="Add target" HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding AddCommand}" />
+
+        <ContentControl Content="{Binding Editor}" IsVisible="{Binding IsEditing}" Margin="0,16,0,0">
+            <ContentControl.ContentTemplate>
+                <DataTemplate DataType="settings:TargetEditorViewModel">
+                    <Border Classes="editor" BorderBrush="{DynamicResource Overlay.Accent}" BorderThickness="1" CornerRadius="6" Padding="12,10">
+                        <StackPanel Spacing="6">
+                            <TextBlock Theme="{DynamicResource Overlay.ColumnHeader}" FontSize="10.5" Text="{Binding Heading}" />
+                            <Grid ColumnDefinitions="130,*">
+                                <TextBlock Classes="label" Theme="{DynamicResource Overlay.FormLabel}" Text="Name" />
+                                <TextBox Classes="name" Grid.Column="1" Text="{Binding Name}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,6,Auto" Margin="0,8,0,0">
+                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock Theme="{DynamicResource Overlay.FormLabel}" Text="Preview" />
+                                    <ContentControl Theme="{DynamicResource Overlay.Info}"
+                                                    ToolTip.Tip="Prints everything that would be rolled out and changes nothing. Exit code 0 means the list is complete. A line 'ROLLOUT-PIN: value' hands the value to the run program as MEERKAT_ROLLOUT_PIN, so that it can roll out exactly that. Started without a shell." />
+                                </StackPanel>
+                                <TextBox Classes="previewProgram" Grid.Column="1" Text="{Binding PreviewProgram}" PlaceholderText="Program or full path" />
+                                <TextBlock Classes="label" Grid.Row="2" Theme="{DynamicResource Overlay.FormLabel}" Text="Arguments" />
+                                <TextBox Classes="arguments previewArguments" Grid.Row="2" Grid.Column="1" Text="{Binding PreviewArguments}" PlaceholderText="One per line" />
+                            </Grid>
+                            <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,6,Auto" Margin="0,8,0,0">
+                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock Theme="{DynamicResource Overlay.FormLabel}" Text="Run" />
+                                    <ContentControl Theme="{DynamicResource Overlay.Info}"
+                                                    ToolTip.Tip="Rolls out. Exit code 0 means it succeeded, anything else that it did not, so a script has to stop at its first error. It gets no input, so it cannot ask for a password. Started without a shell." />
+                                </StackPanel>
+                                <TextBox Classes="runProgram" Grid.Column="1" Text="{Binding RunProgram}" PlaceholderText="Program or full path" />
+                                <TextBlock Classes="label" Grid.Row="2" Theme="{DynamicResource Overlay.FormLabel}" Text="Arguments" />
+                                <TextBox Classes="arguments runArguments" Grid.Row="2" Grid.Column="1" Text="{Binding RunArguments}" PlaceholderText="One per line" />
+                            </Grid>
+                            <Grid ColumnDefinitions="130,*" Margin="0,8,0,0">
+                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock Theme="{DynamicResource Overlay.FormLabel}" Text="Machine" />
+                                    <ContentControl Theme="{DynamicResource Overlay.Info}"
+                                                    ToolTip.Tip="Optional. 'Roll out …' then appears in the menu of this machine on the Server tab while it is online. The programs are not told about the machine." />
+                                </StackPanel>
+                                <ComboBox Classes="machine" Grid.Column="1" ItemsSource="{Binding Machines}" SelectedItem="{Binding Machine}" HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate DataType="settings:MachineChoice">
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </Grid>
+                            <Grid ColumnDefinitions="130,80,8,*">
+                                <TextBlock Classes="label" Theme="{DynamicResource Overlay.FormLabel}" Text="Preview valid for" />
+                                <TextBox Classes="fresh" Grid.Column="1" Text="{Binding FreshMinutes}" />
+                                <TextBlock Classes="label" Grid.Column="3" Theme="{DynamicResource Overlay.Hint}" Text="minutes" />
+                            </Grid>
+                            <Grid ColumnDefinitions="130,80,8,*">
+                                <TextBlock Classes="label" Theme="{DynamicResource Overlay.FormLabel}" Text="Stop a run after" />
+                                <TextBox Classes="timeout" Grid.Column="1" Text="{Binding TimeoutMinutes}" />
+                                <TextBlock Classes="label" Grid.Column="3" Theme="{DynamicResource Overlay.Hint}" Text="minutes" />
+                            </Grid>
+                            <CheckBox Classes="lookAgain" IsChecked="{Binding LookAgain}">
+                                <TextBlock Text="Look again right before running; stop if the preview changed" TextWrapping="Wrap" Foreground="{DynamicResource Overlay.Text}" />
+                            </CheckBox>
+
+                            <TextBlock Classes="problem"
+                                       Text="{Binding Problem}"
+                                       TextWrapping="Wrap"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource Overlay.Warning}"
+                                       IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                                <Button Classes="save"
+                                        Theme="{DynamicResource Overlay.PrimaryButton}"
+                                        Content="Save"
+                                        Command="{Binding #Root.DataContext.SaveCommand}" />
+                                <Button Classes="discard" Content="Cancel" Command="{Binding #Root.DataContext.CancelCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
+        <Button Content="Open Machines page" HorizontalAlignment="Left" Margin="0,14,0,0" Command="{Binding OpenMachinesPageCommand}" />
+    </StackPanel>
+</UserControl>
