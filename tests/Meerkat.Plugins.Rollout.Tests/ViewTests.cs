@@ -163,4 +163,70 @@ public class ViewTests
         Assert.Empty(setup.Store.Saved.Targets);
         await widget.StopAsync(CancellationToken.None);
     });
+
+    // A rollout is under way: either the second look before it, or the run program itself.
+    private static async Task<(Setup Setup, RolloutWidget Widget, Window Settings, Task Run)> RemovingWhileItRunsAsync(
+        string pending = FakePrograms.Deploy)
+    {
+        var setup = new Setup(Setup.Blog());
+        var widget = await setup.StartAsync();
+        await widget.Controller.PreviewAsync("blog");
+        setup.Programs.Pending[pending] = new TaskCompletionSource<ProgramResult>();
+        var run = widget.Controller.RunAsync("blog", widget.Controller.PreviewOf("blog")!);
+        var window = Headless.Show(widget.SettingsPage.CreateView(), 640, 1600);
+        window.Click(Visible(window, "remove"));
+        return (setup, widget, window, run);
+    }
+
+    [Theory]
+    [InlineData(FakePrograms.Deploy, Activity.Running)]
+    [InlineData(FakePrograms.Preview, Activity.LookingAgain)]
+    public Task RemovingARunningTarget_AsksFirst(string pending, Activity activity) => Headless.Run(async () =>
+    {
+        var (setup, widget, window, run) = await RemovingWhileItRunsAsync(pending);
+        Assert.Single(setup.Store.Saved.Targets);
+        Assert.Equal(activity, widget.Controller.ActivityOf("blog"));
+        Assert.Equal("Team blog is rolling out. Remove it?", window.Classed<TextBlock>("removalQuestion").Text);
+
+        // Clicking Remove again is no yes.
+        window.Click(Visible(window, "remove"));
+        Assert.Single(setup.Store.Saved.Targets);
+        Assert.Equal(activity, widget.Controller.ActivityOf("blog"));
+
+        window.Click(Visible(window, "keep"));
+        Assert.False(Has(window, "confirmRemove"));
+        Assert.Single(setup.Store.Saved.Targets);
+        Assert.Equal(activity, widget.Controller.ActivityOf("blog"));
+        Assert.False(run.IsCompleted);
+
+        window.Click(Visible(window, "remove"));
+        window.Click(Visible(window, "confirmRemove"));
+        await Headless.Until(() => run.IsCompleted, "the end of the rollout");
+        Assert.Empty(setup.Store.Saved.Targets);
+        Assert.Empty(setup.Store.Saved.Runs);
+        Assert.False(widget.Controller.IsAnyBusy);
+        Assert.Equal(pending == FakePrograms.Deploy ? 1 : 0, setup.Programs.Count(FakePrograms.Deploy));
+        Assert.False(Has(window, "confirmRemove"));
+        Assert.False(Has(window, "remove"));
+        await widget.StopAsync(CancellationToken.None);
+    });
+
+    [Fact]
+    public Task TheQuestionAboutARemoval_IsTakenBackWhenTheRolloutEnds() => Headless.Run(async () =>
+    {
+        var (setup, widget, window, run) = await RemovingWhileItRunsAsync();
+        Assert.True(Has(window, "confirmRemove"));
+
+        setup.Programs.Pending[FakePrograms.Deploy].SetResult(FakePrograms.Printed("done", 1));
+        await Headless.Until(() => run.IsCompleted, "the end of the rollout");
+
+        // Nothing is removed unasked, and how it ended is kept.
+        Assert.False(Has(window, "confirmRemove"));
+        Assert.Single(setup.Store.Saved.Targets);
+        Assert.Equal(RunOutcome.Failed, setup.Store.Saved.Runs["blog"].Outcome);
+
+        window.Click(Visible(window, "remove"));
+        Assert.Empty(setup.Store.Saved.Targets);
+        await widget.StopAsync(CancellationToken.None);
+    });
 }

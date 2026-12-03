@@ -43,6 +43,35 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
         <TextBlock Theme="{DynamicResource Overlay.Hint}" Text="No target is entered yet." IsVisible="{Binding !HasTargets}" />
+        <ContentControl Content="{Binding Removal}"
+                        IsVisible="{Binding Removal, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        Margin="0,10,0,0">
+            <ContentControl.ContentTemplate>
+                <DataTemplate DataType="settings:RemovalQuestion">
+                    <Border Classes="removal"
+                            Background="{DynamicResource Overlay.SurfaceRaised}"
+                            BorderBrush="{DynamicResource Overlay.Accent}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="12,8">
+                        <StackPanel>
+                            <TextBlock Classes="removalQuestion" Text="{Binding Question}" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource Overlay.Text}" />
+                            <TextBlock Text="This stops it, possibly in the middle of its work, and keeps no record of the run."
+                                       TextWrapping="Wrap"
+                                       Margin="0,4,0,0"
+                                       Foreground="{DynamicResource Overlay.Text}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Spacing="8">
+                                <Button Classes="confirmRemove"
+                                        Theme="{DynamicResource Overlay.PrimaryButton}"
+                                        Content="Stop and remove"
+                                        Command="{Binding #Root.DataContext.ConfirmRemovalCommand}" />
+                                <Button Classes="keep" Content="Cancel" Command="{Binding #Root.DataContext.KeepCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
         <Button Classes="add" Content="Add target" HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding AddCommand}" />
 
         <ContentControl Content="{Binding Editor}" IsVisible="{Binding IsEditing}" Margin="0,16,0,0">

@@ -45,7 +45,7 @@ public sealed class RolloutWidget : IOverlayWidget
         _source = new RolloutSettingsSource(settingsStore);
         _controller = new RolloutController(_source, environment.Programs, environment.TimeProvider);
         _viewModel = new RolloutViewModel(_controller, machines, overlayCommands, environment.TimeProvider);
-        _settingsPage = new RolloutSettingsPage(_source, machines, overlayCommands);
+        _settingsPage = new RolloutSettingsPage(_source, _controller, machines, overlayCommands);
         _controller.Changed += (_, _) => Publish();
         _source.Changed += (_, _) =>
         {

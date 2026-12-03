@@ -32,8 +32,9 @@ undo it, nor tell what it did beyond its exit code and output.
 - The **preview** program starts **without a confirmation**: from the **Preview** button, from the menu of a
   machine and from the action search, and once more right before a run. The plugin cannot check that it only
   looks. Make sure it changes nothing that matters.
-- **Stop**, quitting Meerkat, switching the widget off and removing a running target kill the local program,
-  possibly in the middle of its work.
+- **Stop**, quitting Meerkat, switching the widget off and removing a running target (the settings ask first)
+  kill the local program, possibly in the middle of its work. So does taking its target out of the settings file
+  by hand, without a question.
 - The programs are entered in the settings of Meerkat. Whoever can change that settings file can change what
   the buttons start; the question before a run shows the command.
 - It writes its settings into the settings file of Meerkat, see [What is stored](#what-is-stored).
@@ -142,10 +143,16 @@ leaves something behind holding its output open, such as a shared SSH connection
 use `-o ControlMaster=no` there.
 
 **Do not quit Meerkat or switch the widget off while a rollout runs.** Both stop the local program; so does
-**Stop**, and so does removing the target in the settings while it runs, which asks no question and keeps no
-record of the run. What a local `ssh` started on another machine may or may not go on. After quitting or
-switching off, the card says that the outcome is unknown; you have to look yourself. Should Meerkat be killed or
-end in another way, the program may go on by itself or fail at its next output.
+**Stop**. What a local `ssh` started on another machine may or may not go on. After quitting or switching off,
+the card says that the outcome is unknown; you have to look yourself. Should Meerkat be killed or end in another
+way, the program may go on by itself or fail at its next output.
+
+**Remove** in the settings asks first while the target rolls out, the second look included. **Stop and remove**
+stops the local program, removes the target and keeps no record of the run; **Cancel** leaves both as they are.
+If the rollout ends while the question is open, the question is taken back and nothing is removed. A running
+preview alone is stopped by **Remove** without a question. Nor is there one when the settings are changed from
+outside, such as by editing the settings file by hand: a target that is gone from there has its program stopped
+at once.
 
 ## What the status bar says
 

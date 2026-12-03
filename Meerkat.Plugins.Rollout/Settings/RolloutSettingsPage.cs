@@ -13,13 +13,15 @@ namespace Meerkat.Plugins.Rollout.Settings;
 public sealed class RolloutSettingsPage : IWidgetSettingsPage
 {
     private readonly RolloutSettingsSource _source;
+    private readonly RolloutController _controller;
     private readonly MachineRegistry _machines;
     private readonly IOverlayCommands _commands;
     private WeakReference<RolloutSettingsPageViewModel>? _viewModel;
 
-    public RolloutSettingsPage(RolloutSettingsSource source, MachineRegistry machines, IOverlayCommands commands)
+    public RolloutSettingsPage(RolloutSettingsSource source, RolloutController controller, MachineRegistry machines, IOverlayCommands commands)
     {
         _source = source;
+        _controller = controller;
         _machines = machines;
         _commands = commands;
 
@@ -31,11 +33,18 @@ public sealed class RolloutSettingsPage : IWidgetSettingsPage
                 viewModel.ShowMachines();
             }
         };
+        controller.Changed += (_, _) =>
+        {
+            if (_viewModel?.TryGetTarget(out var viewModel) == true)
+            {
+                viewModel.ShowActivity();
+            }
+        };
     }
 
     public Control CreateView()
     {
-        var viewModel = new RolloutSettingsPageViewModel(_source, _machines, _commands.OpenMachines);
+        var viewModel = new RolloutSettingsPageViewModel(_source, _controller, _machines, _commands.OpenMachines);
         _viewModel = new WeakReference<RolloutSettingsPageViewModel>(viewModel);
         return new RolloutSettingsView { DataContext = viewModel };
     }
@@ -50,6 +59,9 @@ public sealed class TargetRow(RolloutTarget target)
 
     public string Details { get; } = target.Run?.Text ?? string.Empty;
 }
+
+/// <summary>Asked before a target is removed while it rolls out.</summary>
+public sealed record RemovalQuestion(string Id, string Question);
 
 /// <summary>A machine to bind a target to; without an id, none.</summary>
 public sealed record MachineChoice(string? Id, string Name);
@@ -183,6 +195,7 @@ public sealed partial class TargetEditorViewModel : ObservableObject
 public sealed partial class RolloutSettingsPageViewModel : ObservableObject
 {
     private readonly RolloutSettingsSource _source;
+    private readonly RolloutController _controller;
     private readonly MachineRegistry _machines;
     private readonly Action _openMachines;
 
@@ -193,9 +206,13 @@ public sealed partial class RolloutSettingsPageViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsEditing))]
     private TargetEditorViewModel? _editor;
 
-    public RolloutSettingsPageViewModel(RolloutSettingsSource source, MachineRegistry machines, Action openMachines)
+    [ObservableProperty]
+    private RemovalQuestion? _removal;
+
+    public RolloutSettingsPageViewModel(RolloutSettingsSource source, RolloutController controller, MachineRegistry machines, Action openMachines)
     {
         _source = source;
+        _controller = controller;
         _machines = machines;
         _openMachines = openMachines;
         ShowTargets();
@@ -206,6 +223,15 @@ public sealed partial class RolloutSettingsPageViewModel : ObservableObject
     public bool IsEditing => Editor is not null;
 
     public void ShowMachines() => Editor?.Offer(_machines.Machines);
+
+    /// <summary>The question about a removal only stands while the rollout it is about goes on.</summary>
+    public void ShowActivity()
+    {
+        if (Removal is { } asked && !_controller.IsRollingOut(asked.Id))
+        {
+            Removal = null;
+        }
+    }
 
     private void ShowTargets()
     {
@@ -240,15 +266,42 @@ public sealed partial class RolloutSettingsPageViewModel : ObservableObject
     [RelayCommand]
     private void Remove(TargetRow row)
     {
-        if (Editor?.Id == row.Id)
+        // Removing stops a rollout, so that is asked first. Remove once more only asks again.
+        if (_controller.IsRollingOut(row.Id))
+        {
+            Removal = new RemovalQuestion(row.Id, $"{row.Name} is rolling out. Remove it?");
+            return;
+        }
+
+        Delete(row.Id);
+    }
+
+    [RelayCommand]
+    private void ConfirmRemoval()
+    {
+        // The yes was to stopping a rollout: one that is over meanwhile is no longer covered by it.
+        if (Removal is { } asked && _controller.IsRollingOut(asked.Id))
+        {
+            Delete(asked.Id);
+        }
+
+        Removal = null;
+    }
+
+    [RelayCommand]
+    private void Keep() => Removal = null;
+
+    private void Delete(string id)
+    {
+        if (Editor?.Id == id)
         {
             Editor = null;
         }
 
         _source.Edit(settings =>
         {
-            settings.Targets.RemoveAll(target => target.Id == row.Id);
-            settings.Runs.Remove(row.Id);
+            settings.Targets.RemoveAll(target => target.Id == id);
+            settings.Runs.Remove(id);
         });
         ShowTargets();
     }

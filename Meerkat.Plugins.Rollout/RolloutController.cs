@@ -38,6 +38,9 @@ public sealed class RolloutController(RolloutSettingsSource source, IProgramRunn
 
     public Activity ActivityOf(string id) => _jobs.TryGetValue(id, out var job) ? job.Activity : Activity.None;
 
+    /// <summary>Whether a confirmed rollout is under way, from the second look on.</summary>
+    public bool IsRollingOut(string id) => ActivityOf(id) is Activity.LookingAgain or Activity.Running;
+
     public Preview? PreviewOf(string id) => _previews.GetValueOrDefault(id);
 
     /// <summary>The output of the preview that is running or was last run.</summary>
