@@ -164,6 +164,47 @@ public class ViewTests
         await widget.StopAsync(CancellationToken.None);
     });
 
+    // The settings look for a program with a blank where it will be started: "~/" is the home folder.
+    [Fact]
+    public Task SettingsPage_TakesAProgramBelowHomeWithABlankInItsPath() => Headless.Run(async () =>
+    {
+        var home = Directory.CreateTempSubdirectory("rollout-home-").FullName;
+        var before = Environment.GetEnvironmentVariable("HOME");
+        try
+        {
+            Environment.SetEnvironmentVariable("HOME", home);
+            Directory.CreateDirectory(Path.Combine(home, "my tools"));
+            await File.WriteAllTextAsync(Path.Combine(home, "my tools", "roll out"), "#!/bin/sh\n");
+            var setup = new Setup();
+            var widget = await setup.StartAsync();
+            var view = widget.SettingsPage.CreateView();
+            var window = Headless.Show(view, 640, 1600);
+            var page = (RolloutSettingsPageViewModel)view.DataContext!;
+            window.Click(Visible(window, "add"));
+            page.Editor!.Name = "Team blog";
+
+            // A file that is not there, and arguments typed into the program field.
+            foreach (var wrong in new[] { "~/my tools/gone", "~/my tools/roll out --all" })
+            {
+                page.Editor.PreviewProgram = wrong;
+                page.Editor.RunProgram = "deploy";
+                window.Click(Visible(window, "save"));
+                Assert.StartsWith("Enter only the program", page.Editor.Problem);
+            }
+
+            page.Editor.PreviewProgram = "~/my tools/roll out";
+            page.Editor.RunProgram = "~/my tools/roll out";
+            window.Click(Visible(window, "save"));
+            Assert.Equal("~/my tools/roll out", setup.Store.Saved.Targets.Single().Run!.Program);
+            await widget.StopAsync(CancellationToken.None);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("HOME", before);
+            Directory.Delete(home, recursive: true);
+        }
+    });
+
     // A rollout is under way: either the second look before it, or the run program itself.
     private static async Task<(Setup Setup, RolloutWidget Widget, Window Settings, Task Run)> RemovingWhileItRunsAsync(
         string pending = FakePrograms.Deploy)
