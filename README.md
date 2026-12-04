@@ -100,13 +100,10 @@ dotnet build Meerkat.Plugins.Rollout/Meerkat.Plugins.Rollout.csproj -c Release -
 This replaces the folder `~/.local/share/Meerkat/plugins/Meerkat.Plugins.Rollout` (below `$XDG_DATA_HOME` where that
 is set), or the folder of that name below `-p:PluginsDirectory=…`. To remove the plugin, delete the folder.
 
-**Approval.** The branch named above loads plugins from that folder **without asking**. Meerkat builds that
-also contain the pull requests #38 and #51 load a plugin only after you approved it: in the settings, on the
-*General* page, choose *Approve* and then *Restart Meerkat*; they ask again after any file of the plugin
-changed.
+**No approval step.** Meerkat loads plugins from that folder **without asking**.
 
-Either way, a plugin runs inside Meerkat with all your rights. Approval is not a sandbox, and Meerkat's secret
-store does not separate plugins from each other. Read the code, or trust whoever you got it from.
+A plugin runs inside Meerkat with all your rights, and Meerkat's secret store does not separate plugins from
+each other. Read the code, or trust whoever you got it from.
 
 ## Usage and settings
 
