@@ -20,6 +20,7 @@ interrupted (outcome unknown).
 A target may be bound to a machine of the shared *Machines* page: while the machine is online, "Roll out …"
 is in its menu on the Server tab and in the action search. That only opens the Rollout tab and starts the
 preview; nothing is ever rolled out from a menu.
+This needs a Meerkat whose Server widget shows it, see [Requirements](#requirements).
 
 ## What it can change
 
@@ -41,12 +42,17 @@ undo it, nor tell what it did beyond its exit code and output.
 
 ## Requirements
 
-- **Linux only.** There is no Windows view; the plugin does not load in the Windows app of Meerkat.
-- **A Meerkat build that contains the draft pull requests
-  [dominique-boerner/meerkat#50](https://github.com/dominique-boerner/meerkat/pull/50) (the Linux app) and
-  [#60](https://github.com/dominique-boerner/meerkat/pull/60) (actions for a machine, widget contracts 1.6).**
-  Neither is merged or part of any release. The contracts are not on nuget.org in that version, so the plugin
-  is built against the source tree itself.
+- **Meerkat 2.0.0 or later** (widget contracts 2.x); an earlier Meerkat does not load this plugin. The downloads of
+  Meerkat are for Windows; on Linux it is built from source, see [Install](#install).
+- **Linux only, as far as it was tried.** The code makes no direct calls into Linux, and programs are taken by the
+  rules of the system it runs on (on Windows `.exe` is added to a bare name). It was never built into or run in
+  Meerkat on Windows, and the tests start `sh`, `printf`, `seq` and `sleep`, so it is listed for Linux only.
+- **For what it offers on the Server tab, a Meerkat that shows it.** The plugin hands its actions for a machine to
+  Meerkat through the contracts 2.0, but the Server widget of Meerkat 2.0.0 does not show them yet. *Roll out …* in
+  the menu of a machine on the Server tab and in the action search appear only with a Meerkat whose Server widget
+  does ([issue #46](https://github.com/dominique-boerner/meerkat/issues/46), [pull request
+  #60](https://github.com/dominique-boerner/meerkat/pull/60), not merged when this was written). The plugin's own
+  tab works without that.
 - The .NET 10 SDK.
 - On this computer: the programs you enter as preview and run program, and whatever they call. The plugin
   itself needs no other program, and nothing on other machines.
@@ -54,46 +60,39 @@ undo it, nor tell what it did beyond its exit code and output.
 
 ## Build
 
-From a clean clone, with both repositories side by side:
+The contracts of Meerkat come as packages from nuget.org, so this repository is all it takes:
 
 ```sh
-git clone --branch pr/10-machine-menu-entries-v2 https://github.com/nschmidt34/meerkat.git
-git clone https://github.com/nschmidt34/meerkat-plugin-rollout.git meerkat-plugin-rollout
+git clone https://github.com/nschmidt34/meerkat-plugin-rollout.git
 cd meerkat-plugin-rollout
 dotnet test Meerkat.Plugins.Rollout.slnx -c Release
 ```
 
-The last argument of `git clone` names the folder. The
-plugin was built against commit `c55bc43` of that branch. The branch belongs to open draft pull requests: it
-may be rebased, or disappear once they are merged or closed.
-
-The property `MeerkatSource` names the Meerkat tree; without it, the folder `meerkat` next to this repository
-is used. For a tree elsewhere, pass `-p:MeerkatSource=/path/to/meerkat`, or put a file `Local.props` next to
-this README (kept out of git):
+To build against a source tree of Meerkat instead, give `-p:MeerkatSource=/full/path/to/meerkat`, or put a file
+`Local.props` next to this README (kept out of git):
 
 ```xml
 <Project>
   <PropertyGroup>
-    <MeerkatSource>/path/to/meerkat</MeerkatSource>
+    <MeerkatSource>/full/path/to/meerkat</MeerkatSource>
   </PropertyGroup>
 </Project>
 ```
 
 ## Install
 
-First get Meerkat itself from that tree, unless you already run a build that has what is needed:
+Meerkat itself, if you do not run it yet (the SDK it asks for is 10.0.404 or later):
 
 ```sh
-cd meerkat
-linux/publish.sh
-linux/artifacts/publish/linux-x64/install.sh
-cd ..
+git clone --branch v2.0.0 https://github.com/dominique-boerner/meerkat.git
+dotnet publish meerkat/src/Meerkat.App -c Release -o ~/meerkat-app
+~/meerkat-app/Meerkat
 ```
 
-Then quit Meerkat (its tray menu, or `meerkat quit`), install the plugin, and start Meerkat again:
+Then quit Meerkat (its tray menu, or `~/meerkat-app/Meerkat quit`), install the plugin from the folder of this
+repository, and start Meerkat again:
 
 ```sh
-cd meerkat-plugin-rollout
 dotnet build Meerkat.Plugins.Rollout/Meerkat.Plugins.Rollout.csproj -c Release -t:InstallPlugin
 ```
 
@@ -165,11 +164,19 @@ that preview and run output are shown on screen.
 
 ## What is tested and what is not
 
+**Since the move to Meerkat 2.0.0** only this was done: the automated tests, against the packages of nuget.org
+and against the source of Meerkat, and a trial on a virtual X server (Xvfb with openbox, not a real desktop):
+the plugin, packed as a release packs it, was loaded by Meerkat built from the tag `v2.0.0` with an empty home
+folder, was listed as active on the *Plugins* page and showed its tab. Nothing was set up there: no real
+machine, printer or program was reached. It was never built into or run in Meerkat on Windows. **Any real use
+described below was before the move**, with a build against the draft pull requests that led to Meerkat's Linux
+app.
+
 **Automated tests** use stand-ins: made-up preview and run programs inside the test process, and for the
 program runner a few harmless programs such as `sh`, `printf`, `seq` and `sleep`.
 
-**Real use**, on one computer with KDE Plasma on Wayland, with a private build of Meerkat that contains more
-than the branch named above (not with the public branch itself): on a real server **only Preview** was run.
+**Real use**, on one computer with KDE Plasma on Wayland, with a private build of that draft with further
+changes: on a real server **only Preview** was run.
 
 **Never tried for real:** a rollout. No real roll-out has ever been run from the plugin; the run program meant
 for it was only tried against a stand-in. The same goes for stopping or timing out a real run, what happens to

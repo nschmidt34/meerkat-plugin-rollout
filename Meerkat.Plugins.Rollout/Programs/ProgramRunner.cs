@@ -62,14 +62,20 @@ public sealed partial class ProgramRunner : IProgramRunner
     internal static string? Find(string program, string? searchPath, string home)
     {
         var name = ExpandHome(program.Trim(), home);
-        if (name.Contains('/', StringComparison.Ordinal))
+        if (name.Contains('/', StringComparison.Ordinal) || name.Contains(Path.DirectorySeparatorChar, StringComparison.Ordinal))
         {
-            return Path.IsPathRooted(name) && IsExecutable(name) ? name : null;
+            return Path.IsPathFullyQualified(name) && IsExecutable(name) ? name : null;
+        }
+
+        // Windows names its programs with an extension that is not typed.
+        if (OperatingSystem.IsWindows() && !Path.HasExtension(name))
+        {
+            name += ".exe";
         }
 
         return (searchPath ?? string.Empty)
-            .Split(':', StringSplitOptions.RemoveEmptyEntries)
-            .Where(Path.IsPathRooted)
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            .Where(Path.IsPathFullyQualified)
             .Select(folder => Path.Combine(folder, name))
             .FirstOrDefault(IsExecutable);
     }
