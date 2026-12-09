@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="Meerkat.Plugins.Rollout/Meerkat.Plugins.Rollout.csproj" />
+  <Project Path="tests/Meerkat.Plugins.Rollout.TestTool/Meerkat.Plugins.Rollout.TestTool.csproj" />
   <Project Path="tests/Meerkat.Plugins.Rollout.Tests/Meerkat.Plugins.Rollout.Tests.csproj" />
 </Solution>
