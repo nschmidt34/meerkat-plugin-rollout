@@ -171,7 +171,7 @@ that preview and run output are shown on screen.
 and against the source of Meerkat, and a trial on a virtual X server (Xvfb with openbox, not a real desktop):
 the plugin, packed as a release packs it, was loaded by Meerkat built from the tag `v2.0.0` with an empty home
 folder, was listed as active on the *Plugins* page and showed its tab. Nothing was set up there: no real
-machine, printer or program was reached. It was never built into or run in Meerkat on Windows. **Any real use
+machine, printer or program was reached. On Windows the plugin, built from this source and put into the plugins folder, was loaded by Meerkat 2.7.0 built from its tag, was listed as active and showed its tab. Nothing was set up there: no real machine, printer or program was reached. **Any real use
 described below was before the move**, with a build against the draft pull requests that led to Meerkat's Linux
 app.
 
