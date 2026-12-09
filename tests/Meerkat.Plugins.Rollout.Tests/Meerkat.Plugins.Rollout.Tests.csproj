@@ -24,5 +24,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../Meerkat.Plugins.Rollout/Meerkat.Plugins.Rollout.csproj" />
+    <!-- The stand-in program that the tests of the runner start; built next to the tests. -->
+    <ProjectReference Include="../Meerkat.Plugins.Rollout.TestTool/Meerkat.Plugins.Rollout.TestTool.csproj" />
   </ItemGroup>
 </Project>

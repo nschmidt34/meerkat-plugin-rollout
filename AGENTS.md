@@ -1,7 +1,7 @@
 # Notes for coding assistants
 
-This project is a plugin for [Meerkat](https://github.com/dominique-boerner/meerkat) 2.x. It was tried on
-Linux only: claim no other system without having run it there. Meerkat loads the assembly from its plugins
+This project is a plugin for [Meerkat](https://github.com/dominique-boerner/meerkat) 2.x on Linux and Windows,
+from one code base. Meerkat loads the assembly from its plugins
 folder; every public class in it that implements `IOverlayWidget` becomes a widget. The contracts come as
 the packages `DominiqueBoerner.Meerkat.*` from nuget.org, or from the source tree named by `MeerkatSource`;
 read their types instead of guessing them, and `docs/building-widgets.md` of Meerkat for how they are meant
@@ -13,12 +13,15 @@ the registry of Meerkat: keep it true. `Version` in the project is what a releas
 ## Commands
 
 - `dotnet test Meerkat.Plugins.Rollout.slnx -c Release` runs the tests. They need no display; the programs in
-  them are stand-ins, apart from a few tests with harmless programs such as `printf` and `sh`.
+  them are stand-ins, and where the real runner is tested it starts `tests/Meerkat.Plugins.Rollout.TestTool`,
+  one small program that is the same on both systems (no `sh`, `printf` or `seq`).
 - `dotnet build Meerkat.Plugins.Rollout/Meerkat.Plugins.Rollout.csproj -c Release -t:InstallPlugin` installs
   the plugin for the user. Do not run it, and do not end Meerkat, without being asked.
 
 ## Rules
 
+- **One code base for Linux and Windows.** No `#if`; where the systems differ, ask `OperatingSystem.IsWindows()`
+  at run time. Keep tests free of what only one system has.
 - **Never run a preview or run program of a real setup while developing.** They roll out to real systems.
 - Nothing is rolled out without a preview that worked, is shown in full and is fresh, and a confirmation
   below it. Menus, the action search and alerts may start a preview, never a rollout.

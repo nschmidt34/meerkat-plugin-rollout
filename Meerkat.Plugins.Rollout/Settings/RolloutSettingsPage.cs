@@ -154,7 +154,7 @@ public sealed partial class TargetEditorViewModel : ObservableObject
         {
             // A blank is fine in the path of a file that is there, looked for where it will be started.
             if (program.Contains(' ', StringComparison.Ordinal)
-                && !File.Exists(ProgramRunner.ExpandHome(program, home)))
+                && !ProgramRunner.FileExists(program, home))
             {
                 return Wrong("Enter only the program in its field; the arguments go below, one per line.");
             }

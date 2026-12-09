@@ -6,6 +6,7 @@
   <Description>Rolls out with programs of your own: shows the preview, asks, then runs and says how it ended.</Description>
   <Repository>https://github.com/nschmidt34/meerkat-plugin-rollout</Repository>
   <Platforms>
+    <Platform>windows</Platform>
     <Platform>linux</Platform>
   </Platforms>
   <Contracts>2</Contracts>

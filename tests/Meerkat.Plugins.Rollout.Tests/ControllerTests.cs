@@ -307,13 +307,13 @@ public class ControllerTests
         await widget.StopAsync(CancellationToken.None);
     });
 
-    // The real runner with harmless scripts: what is previewed, and what the run program receives.
+    // The real runner with a harmless stand-in program: what is previewed, and what the run program receives.
     [Fact]
     public Task WithRealPrograms_ThePinArrivesAndAFailureIsOne() => Headless.Run(async () =>
     {
         var target = Setup.Blog(machine: null);
-        target.Preview = new CommandSpec { Program = "/bin/sh", Arguments = ["-c", "echo 'ROLLOUT-PIN: abc123'; echo 'one commit'"] };
-        target.Run = new CommandSpec { Program = "/bin/sh", Arguments = ["-c", "echo \"rolling out $MEERKAT_ROLLOUT_PIN\"; echo 'it broke' >&2; exit 4"] };
+        target.Preview = new CommandSpec { Program = TestTool.Path, Arguments = ["preview"] };
+        target.Run = new CommandSpec { Program = TestTool.Path, Arguments = ["run"] };
         var setup = new Setup(target);
         var widget = new RolloutWidget(setup.Store, setup.Overlay, setup.Machines, new RolloutEnvironment(new ProgramRunner(), setup.Time));
         await widget.StartAsync(CancellationToken.None);

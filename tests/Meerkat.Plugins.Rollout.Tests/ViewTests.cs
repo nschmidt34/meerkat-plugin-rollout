@@ -168,13 +168,23 @@ public class ViewTests
     [Fact]
     public Task SettingsPage_TakesAProgramBelowHomeWithABlankInItsPath() => Headless.Run(async () =>
     {
-        var home = Directory.CreateTempSubdirectory("rollout-home-").FullName;
+        // Linux takes the home folder from HOME; Windows asks the system, so there the program lies in a
+        // folder of its own below the real home folder, which is removed again.
+        var home = OperatingSystem.IsWindows()
+            ? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+            : Directory.CreateTempSubdirectory("rollout-home-").FullName;
+        var tools = Path.Combine(home, OperatingSystem.IsWindows() ? "rollout-test my tools" : "my tools");
         var before = Environment.GetEnvironmentVariable("HOME");
         try
         {
-            Environment.SetEnvironmentVariable("HOME", home);
-            Directory.CreateDirectory(Path.Combine(home, "my tools"));
-            await File.WriteAllTextAsync(Path.Combine(home, "my tools", "roll out"), "#!/bin/sh\n");
+            if (!OperatingSystem.IsWindows())
+            {
+                Environment.SetEnvironmentVariable("HOME", home);
+            }
+
+            // The stand-in program, under the name of a file of the user.
+            TestTool.CopyTo(tools, "roll out");
+            var shownFolder = "~/" + Path.GetRelativePath(home, tools).Replace('\\', '/');
             var setup = new Setup();
             var widget = await setup.StartAsync();
             var view = widget.SettingsPage.CreateView();
@@ -184,7 +194,7 @@ public class ViewTests
             page.Editor!.Name = "Team blog";
 
             // A file that is not there, and arguments typed into the program field.
-            foreach (var wrong in new[] { "~/my tools/gone", "~/my tools/roll out --all" })
+            foreach (var wrong in new[] { shownFolder + "/gone", shownFolder + "/roll out --all" })
             {
                 page.Editor.PreviewProgram = wrong;
                 page.Editor.RunProgram = "deploy";
@@ -192,16 +202,17 @@ public class ViewTests
                 Assert.StartsWith("Enter only the program", page.Editor.Problem);
             }
 
-            page.Editor.PreviewProgram = "~/my tools/roll out";
-            page.Editor.RunProgram = "~/my tools/roll out";
+            page.Editor.PreviewProgram = shownFolder + "/roll out";
+            page.Editor.RunProgram = shownFolder + "/roll out";
             window.Click(Visible(window, "save"));
-            Assert.Equal("~/my tools/roll out", setup.Store.Saved.Targets.Single().Run!.Program);
+            Assert.Equal(shownFolder + "/roll out", setup.Store.Saved.Targets.Single().Run!.Program);
             await widget.StopAsync(CancellationToken.None);
         }
         finally
         {
             Environment.SetEnvironmentVariable("HOME", before);
-            Directory.Delete(home, recursive: true);
+            // On Windows the home folder is the real one: only the folder of the test goes.
+            Directory.Delete(OperatingSystem.IsWindows() ? tools : home, recursive: true);
         }
     });
 

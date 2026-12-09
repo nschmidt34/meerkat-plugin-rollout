@@ -62,26 +62,58 @@ public sealed partial class ProgramRunner : IProgramRunner
     internal static string? Find(string program, string? searchPath, string home)
     {
         var name = ExpandHome(program.Trim(), home);
-        if (name.Contains('/', StringComparison.Ordinal) || name.Contains(Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        if (HasFolder(name))
         {
-            return Path.IsPathFullyQualified(name) && IsExecutable(name) ? name : null;
-        }
-
-        // Windows names its programs with an extension that is not typed.
-        if (OperatingSystem.IsWindows() && !Path.HasExtension(name))
-        {
-            name += ".exe";
+            return Path.IsPathFullyQualified(name) ? Executable(name) : null;
         }
 
         return (searchPath ?? string.Empty)
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
             .Where(Path.IsPathFullyQualified)
-            .Select(folder => Path.Combine(folder, name))
-            .FirstOrDefault(IsExecutable);
+            .Select(folder => Executable(Path.Combine(folder, name)))
+            .FirstOrDefault(file => file is not null);
     }
 
     internal static string ExpandHome(string path, string home) =>
-        path.StartsWith("~/", StringComparison.Ordinal) ? Path.Combine(home, path[2..]) : path;
+        path.StartsWith("~/", StringComparison.Ordinal) || (OperatingSystem.IsWindows() && path.StartsWith("~\\", StringComparison.Ordinal))
+            ? Path.Combine(home, path[2..])
+            : path;
+
+    /// <summary>Is there a file for this program, with the ending of a program on Windows left out?</summary>
+    internal static bool FileExists(string program, string home)
+    {
+        var file = ExpandHome(program, home);
+        return File.Exists(file) || (OperatingSystem.IsWindows() && WindowsProgramEndings.Any(ending => File.Exists(file + ending)));
+    }
+
+    // On Windows a backslash is a separator too; on Linux it is a letter of a name.
+    private static bool HasFolder(string name) =>
+        name.Contains('/', StringComparison.Ordinal) || (OperatingSystem.IsWindows() && name.Contains('\\', StringComparison.Ordinal));
+
+    /// <summary>
+    /// The file itself, or on Windows the same name with the ending of a program. Only programs, as
+    /// "script.cmd" is started by cmd.exe, which reads the arguments once more: that is a shell.
+    /// </summary>
+    private static string? Executable(string file)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return IsExecutable(file) ? file : null;
+        }
+
+        if (IsWindowsProgram(file) && File.Exists(file))
+        {
+            return file;
+        }
+
+        // The shell of Windows does the same: "tool.v2" is looked for as "tool.v2.exe".
+        return WindowsProgramEndings.Select(ending => file + ending).FirstOrDefault(File.Exists);
+    }
+
+    private static readonly string[] WindowsProgramEndings = [".exe", ".com"];
+
+    private static bool IsWindowsProgram(string file) =>
+        WindowsProgramEndings.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase);
 
     private static bool IsExecutable(string file) =>
         File.Exists(file)

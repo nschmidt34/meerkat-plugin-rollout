@@ -44,9 +44,8 @@ undo it, nor tell what it did beyond its exit code and output.
 
 - **Meerkat 2.0.0 or later** (widget contracts 2.x); an earlier Meerkat does not load this plugin. The downloads of
   Meerkat are for Windows; on Linux it is built from source, see [Install](#install).
-- **Linux only, as far as it was tried.** The code makes no direct calls into Linux, and programs are taken by the
-  rules of the system it runs on (on Windows `.exe` is added to a bare name). It was never built into or run in
-  Meerkat on Windows, and the tests start `sh`, `printf`, `seq` and `sleep`, so it is listed for Linux only.
+- **Linux or Windows.** It is one plugin for both systems: the same assembly runs in Meerkat on either, and the
+  tests run on both. Programs are taken by the rules of the system, see [Programs](#programs).
 - **For what it offers on the Server tab, a Meerkat that shows it.** The plugin hands its actions for a machine to
   Meerkat through the contracts 2.0, but the Server widget of Meerkat 2.0.0 does not show them yet. *Roll out …* in
   the menu of a machine on the Server tab and in the action search appear only with a Meerkat whose Server widget
@@ -81,7 +80,8 @@ To build against a source tree of Meerkat instead, give `-p:MeerkatSource=/full/
 
 ## Install
 
-Meerkat itself, if you do not run it yet (the SDK it asks for is 10.0.404 or later):
+Meerkat itself, if you do not run it yet: on Windows take the download, on Linux build it from source (the SDK it
+asks for is 10.0.404 or later):
 
 ```sh
 git clone --branch v2.0.0 https://github.com/dominique-boerner/meerkat.git
@@ -97,7 +97,8 @@ dotnet build Meerkat.Plugins.Rollout/Meerkat.Plugins.Rollout.csproj -c Release -
 ```
 
 This replaces the folder `~/.local/share/Meerkat/plugins/Meerkat.Plugins.Rollout` (below `$XDG_DATA_HOME` where that
-is set), or the folder of that name below `-p:PluginsDirectory=…`. To remove the plugin, delete the folder.
+is set) on Linux, the folder `Meerkat\plugins\Meerkat.Plugins.Rollout` below `%LocalAppData%` on Windows, or the
+folder of that name below `-p:PluginsDirectory=…`. To remove the plugin, delete the folder.
 
 **No approval step.** Meerkat loads plugins from that folder **without asking**.
 
@@ -128,8 +129,10 @@ look again right before running.
 
 Programs are started **without a shell**: one program, and the arguments one per line, each handed over as it
 is. No quoting, no `~`, no variables or pipes in arguments; put such things into a script of your own. The
-program is a full path, a path starting with `~/`, or a name found in `PATH`. It starts in your home folder and
-gets no input, so it cannot ask for a password (for `ssh` use `-o BatchMode=yes`).
+program is a full path, a path starting with `~/` (on Windows `~\` too), or a name found in `PATH`. On Windows it
+is a program (`.exe` or `.com`, the ending may be left out); a script such as `.cmd` or `.bat` is not started, as
+`cmd.exe` would read its arguments once more, which is a shell: start it from a program of your own. It starts in
+your home folder and gets no input, so it cannot ask for a password (for `ssh` use `-o BatchMode=yes`).
 
 Success is exit code 0 and nothing else, so **a run script has to stop at its first error** (`set -euo
 pipefail`) and, if "started" is not "works" for you, check that itself before it ends.
@@ -168,7 +171,7 @@ that preview and run output are shown on screen.
 and against the source of Meerkat, and a trial on a virtual X server (Xvfb with openbox, not a real desktop):
 the plugin, packed as a release packs it, was loaded by Meerkat built from the tag `v2.0.0` with an empty home
 folder, was listed as active on the *Plugins* page and showed its tab. Nothing was set up there: no real
-machine, printer or program was reached. It was never built into or run in Meerkat on Windows. **Any real use
+machine, printer or program was reached. On Windows the plugin, built from this source and put into the plugins folder, was loaded by Meerkat 2.7.0 built from its tag, was listed as active and showed its tab. Nothing was set up there: no real machine, printer or program was reached. **Any real use
 described below was before the move**, with a build against the draft pull requests that led to Meerkat's Linux
 app.
 
