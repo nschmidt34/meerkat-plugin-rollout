@@ -10,7 +10,9 @@ using Meerkat.Ssh;
 
 namespace Meerkat.Plugins.Rollout.Settings;
 
+#pragma warning disable CS0618 // Meerkat still shows such a page; moving to IOverlayWidget.Settings is open.
 public sealed class RolloutSettingsPage : IWidgetSettingsPage
+#pragma warning restore CS0618
 {
     private readonly RolloutSettingsSource _source;
     private readonly RolloutController _controller;
